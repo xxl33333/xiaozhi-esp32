@@ -12,7 +12,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   prepare:
@@ -103,3 +103,15 @@ jobs:
           name: xiaozhi_${{ matrix.ci_name || matrix.full_name }}_${{ github.sha }}
           path: build/merged-binary.bin
           if-no-files-found: error
+      - name: Commit firmware binary
+        shell: bash
+        run: |
+          set -e
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p fw
+          cp build/merged-binary.bin "fw/${{ matrix.ci_name || matrix.full_name }}.bin"
+          git add fw
+          git commit -m "fw: ${{ matrix.ci_name || matrix.full_name }} @ ${{ github.sha }} [skip ci]" || exit 0
+          git push
