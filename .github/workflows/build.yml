@@ -104,6 +104,7 @@ jobs:
           path: build/merged-binary.bin
           if-no-files-found: error
       - name: Commit firmware binary
+        if: ${{ matrix.name == 'bread-compact-wifi-lcd' }}
         shell: bash
         run: |
           set -e
@@ -112,6 +113,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p fw
           cp build/merged-binary.bin "fw/${{ matrix.ci_name || matrix.full_name }}.bin"
-          git add fw
+          git add -f fw
           git commit -m "fw: ${{ matrix.ci_name || matrix.full_name }} @ ${{ github.sha }} [skip ci]" || exit 0
-          git push
+          git push origin HEAD:main
