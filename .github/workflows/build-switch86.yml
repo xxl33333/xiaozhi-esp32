@@ -1,0 +1,41 @@
+name: Build Xiaozhi Switch86 (IO7/IO16 Swapped)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Patch speaker I2S pins for Switch86 (IO7 <-> IO16)
+        run: |
+          sed -i 's/^#define AUDIO_I2S_SPK_GPIO_DOUT GPIO_NUM_7$/#define AUDIO_I2S_SPK_GPIO_DOUT GPIO_NUM_16/' main/boards/bread-compact-wifi/config.h
+          sed -i 's/^#define AUDIO_I2S_SPK_GPIO_LRCK GPIO_NUM_16$/#define AUDIO_I2S_SPK_GPIO_LRCK GPIO_NUM_7/' main/boards/bread-compact-wifi/config.h
+          echo "===== Patched audio pins ====="
+          grep -E 'AUDIO_I2S_(MIC|SPK)_GPIO' main/boards/bread-compact-wifi/config.h
+
+      - name: Enable bread-compact-wifi board and 16MB flash
+        run: |
+          cat >> sdkconfig.defaults.esp32s3 <<'EOF'
+          CONFIG_BOARD_TYPE_BREAD_COMPACT_WIFI=y
+          CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+          EOF
+
+      - name: Build firmware with ESP-IDF v5.4
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4
+          target: esp32s3
+          command: idf.py set-target esp32s3 && idf.py build && idf.py merge-bin
+
+      - name: Upload merged firmware binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi-switch86-merged-binary
+          path: build/merged-binary.bin
+          if-no-files-found: error
